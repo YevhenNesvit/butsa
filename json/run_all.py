@@ -14,6 +14,7 @@ ROOT = HERE.parent  # скрипти використовують шляхи в�
 STEPS = [
     "fetch_players.py",     # country_*.json
     "transfer_players.py",  # transfer_players.csv
+    "zones_parser.py",      # country_zones.csv
     "json_to_csv.py",       # all_players.csv
 ]
 

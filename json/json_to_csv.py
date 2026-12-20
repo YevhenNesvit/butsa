@@ -65,6 +65,13 @@ df = df.drop_duplicates(
     keep="last"   # беремо останню команду (актуальну)
 )
 
+zones_df = pd.read_csv("json/responses/country_zones.csv", dtype=str)
+zone_map = dict(zip(zones_df["country_id"], zones_df["zone_name"]))
+df["zone"] = df["club_country_id"].astype(str).map(zone_map)
+
+print("Зони:")
+print(df["zone"].value_counts(dropna=False))
+
 trans_ids = set(trans_df["id"].astype(str).str.strip())
 
 ids_to_update = set(trans_df["id"])
@@ -136,6 +143,7 @@ COLUMN_ORDER = [
     "salary", "cost", "injury", "transfer", "loan",
     "skl", "tckl", "mrk", "drbl", "brcv", "edrnc",
     "pass", "shotpwr", "shotacc",
+    "zone",
     "team_division_name",
 ]
 
