@@ -2,6 +2,7 @@ import random
 import itertools
 import os
 from joblib import Parallel, delayed
+from tactics_logic import match_fatigue_drop, DEFAULT_AGE
 
 # Двоетапний пошук: скільки найкращих тактик етапу 1 перераховувати і на скількох
 # матчах проти кожного суперника
@@ -27,6 +28,7 @@ def evaluate_tactic_worker(args):
 
     total_wins = 0
     total_losses = 0
+    total_draws = 0
     total_my_goals = 0
     master_score_counts = {}
     
@@ -41,7 +43,8 @@ def evaluate_tactic_worker(args):
         
         total_wins += sim['wins']
         # [НОВЕ] Рахуємо поразки
-        total_losses += sim['losses'] 
+        total_losses += sim['losses']
+        total_draws += sim['draws']
         total_my_goals += sim['my_goals']
         
         for score, count in sim['score_counts'].items():
@@ -52,6 +55,8 @@ def evaluate_tactic_worker(args):
     # [НОВЕ] Вираховуємо відсоток поразок
     loss_rate = (total_losses / total_matches) * 100 if total_matches > 0 else 0 
     avg_goals = total_my_goals / total_matches if total_matches > 0 else 0
+    points = (3 * total_wins + total_draws) / total_matches if total_matches > 0 else 0
+    draw_rate = (total_draws / total_matches) * 100 if total_matches > 0 else 0
     
     most_likely_score = "0:0"
     score_prob = 0
@@ -63,6 +68,8 @@ def evaluate_tactic_worker(args):
         'combo': my_t, 
         'winrate': winrate, 
         'loss_rate': loss_rate, # [НОВЕ] Передаємо в оптимізатор
+        'draw_rate': draw_rate,
+        'points': points,
         'avg_goals': avg_goals,
         'most_likely_score': most_likely_score,
         'score_prob': score_prob
@@ -107,13 +114,13 @@ class ButsaMatchEngine:
         return min(FK_MAX_CHANCE, max(FK_MIN_CHANCE, chance))
 
     def get_match_drop(self, stats):
-        """Частка падіння фізи за весь матч. Якщо в статистиці є падіння за таблицею вікі
-        (fatigue_drop, у відсотках, залежить від витривалості, Ат і віку), беремо його,
-        інакше стара формула лише за середньою витривалістю."""
+        """Частка падіння фізи за весь матч. Беремо падіння за таблицею вікі (fatigue_drop, у відсотках,
+        залежить від витривалості, Ат і віку кожного гравця). Якщо складу в статистиці немає, рахуємо
+        за тією ж таблицею за середньою витривалістю команди й віком за замовчуванням."""
         drop = stats.get('fatigue_drop')
-        if drop is not None:
-            return drop / 100.0 * self.tourn_coef
-        return max(0.04, (15.5 - (stats.get('stamina_eff', 0) / 3.0)) / 100.0) * self.tourn_coef
+        if drop is None:
+            drop = match_fatigue_drop(stats.get('stamina_eff', 0), DEFAULT_AGE)
+        return drop / 100.0 * self.tourn_coef
 
     def get_foul_chances(self, total_chances):
         """Шанс фолу на один епізод, коли команда захищається. Фоли трапляються
@@ -508,9 +515,9 @@ class TacticsOptimizer:
                 delayed(evaluate_tactic_worker)(arg) for arg in worker_args
             )
 
-        # Сортуємо: 1) Вінрейт 2) Менше поразок 3) Голи
+        # Сортуємо: 1) Очікувані очки (крок 0.02) 2) Менше поразок 3) Голи
         def rank(results):
-            results.sort(key=lambda x: (round(x['winrate'] * 2) / 2, -x['loss_rate'], x['avg_goals']), reverse=True)
+            results.sort(key=lambda x: (round(x['points'] * 50) / 50, -x['loss_rate'], x['avg_goals']), reverse=True)
 
         # ЕТАП 1: швидкий відбір усіх тактик
         results = evaluate(my_tactics, iters_per_opp, seed_base=1)

@@ -68,9 +68,12 @@ def morale_coef(player, is_home):
     cur_mor = player.get('morale', 13) + (4 if is_home else 0)
     return 1.0 + (cur_mor - 13) * 0.004
 
+def fitness_coef(player):
+    """Множник фізготовності: значення з ростера на момент завантаження, 100% = 1.0"""
+    return player.get('stamina', 100) / 100.0
+
 def calculate_real_power(player, is_home):
-    stam_coef = player.get('stamina', 100) / 100.0
-    return player['power'] * stam_coef * morale_coef(player, is_home)
+    return player['power'] * fitness_coef(player) * morale_coef(player, is_home)
 
 def calculate_line_power(players_list):
     if not players_list: return 0
@@ -277,12 +280,16 @@ def analyze_skills(squad_dict, is_home=False):
     def get_mor_coef(p):
         return morale_coef(p, is_home)
 
+    def get_coef(p):
+        # мораль і поточна фізготовність множать уміння гравця (на витривалість для падіння фізи не діє)
+        return get_mor_coef(p) * fitness_coef(p)
+
     # [ЗМІНЕНО] Тепер рахуємо суму замість середнього (avg_skill -> sum_skill)
     # Бонус гравця (SKILL_BONUS) множить лише уміння цього гравця: +BONUS_PER_LEVEL за рівень
     def sum_skill(players, skill_names):
         total = 0
         for p in players:
-            coef = get_mor_coef(p)
+            coef = get_coef(p)
             for sn in skill_names:
                 bonus_code = SKILL_BONUS.get(sn)
                 level = p.get('bonuses', {}).get(bonus_code, 0) if bonus_code else 0
@@ -307,7 +314,8 @@ def analyze_skills(squad_dict, is_home=False):
                 base_endurance = p.get('power', 0) / 8.0 + 2
             else:
                 base_endurance = p.get('skills', {}).get('Выносливость', 0) * get_mor_coef(p)
-            endurance = base_endurance + p.get('bonuses', {}).get('Ат', 0)
+            ath = 0 if line == 'gk' else p.get('bonuses', {}).get('Ат', 0)
+            endurance = base_endurance + ath
             drops.append(match_fatigue_drop(endurance, p.get('age') or DEFAULT_AGE))
             endurances.append(endurance)
     stats['fatigue_drop'] = sum(drops) / len(drops) if drops else None
@@ -320,7 +328,7 @@ def analyze_skills(squad_dict, is_home=False):
 
     if squad_dict['gk']: 
         gk_p = squad_dict['gk'][0]
-        stats['gk_skill'] = gk_p.get('skills', {}).get('Голкиперство', 0) * get_mor_coef(gk_p)
+        stats['gk_skill'] = gk_p.get('skills', {}).get('Голкиперство', 0) * get_coef(gk_p)
 
     # [ДОДАНО] Зважений середній удар (Weighted Average)
     total_weight = 0
@@ -330,7 +338,7 @@ def analyze_skills(squad_dict, is_home=False):
     # Нападники б'ють частіше (вага 3), півзахисники (вага 2), захисники (вага 1)
     for line, weight in [('def', 1), ('mid', 2), ('att', 3)]:
         for p in squad_dict[line]:
-            coef = get_mor_coef(p)
+            coef = get_coef(p)
             total_power += p.get('skills', {}).get('Сила удара', 0) * weight * coef
             total_acc += p.get('skills', {}).get('Точность удара', 0) * weight * coef
             total_weight += weight

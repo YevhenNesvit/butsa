@@ -88,7 +88,7 @@ def parse_player_details(player_url, cookie, target_tournament, session=None):
             if row:
                 tds = row.find_all('td')
                 if len(tds) >= 2:
-                    # Беремо останню комірку (це зазвичай ефективне значення з урахуванням бонусів)
+                    # tds[1] це поточне базове значення (без бонусів), tds[2] це друге число (схоже на ліміт)
                     val_str = tds[1].get_text(strip=True).replace(',', '.')
                     try:
                         skills[s_name] = float(re.sub(r'[^\d.]', '', val_str))

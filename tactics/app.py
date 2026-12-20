@@ -6,6 +6,7 @@ from fetcher import scrape_roster
 import tactics_logic as lg  # Імпортуємо оновлений модуль логіки
 import match_engine as me
 import growth as gr
+import training_tab as tt
 
 # ==============================================================================
 # НАЛАШТУВАННЯ
@@ -46,7 +47,8 @@ with st.sidebar:
     cookie_input = st.text_input("PHPSESSID (Cookie)", value=config.get("cookie", ""), type="password")
     
     st.subheader("Параметри Матчу")
-    cap_input = st.number_input("Ліміт сили (Cap)", value=config.get("cap", 0))
+    cap_input = st.number_input("Ліміт сили (Cap)", min_value=0.0, value=float(config.get("cap", 0) or 0),
+                            step=0.01, format="%.2f")
     tourn_input = st.text_input("Назва турніру", value=config.get("tourn", "Коммерческие турниры"))
     opponent_home = st.checkbox("Суперник грає вдома?", value=False)
     
@@ -72,7 +74,7 @@ with st.sidebar:
 # ОСНОВНИЙ ЕКРАН
 # ==============================================================================
 
-tab_analysis, tab_lineup, tab_growth = st.tabs(["🧠 Аналіз і симуляція", "🧩 Підбір складу", "📈 Ріст гравців"])
+tab_analysis, tab_lineup, tab_growth, tab_train = st.tabs(["🧠 Аналіз і симуляція", "🧩 Підбір складу", "📈 Ріст гравців", "🎓 Талант ДЮСШ"])
 
 
 def apply_auto_lineup():
@@ -170,7 +172,7 @@ with tab_analysis:
             st.info(f"""
             **Гравців:** {count_players}/11
         
-            📊 **NOMINAL (Cap):** {my_nom_total:.2f} / {cap_input}
+            📊 **NOMINAL (Cap):** {my_nom_total:.2f} / {cap_input:.2f}
             💪 **REAL POWER:** {(my_def_pow + my_mid_pow + my_att_pow):.1f}
         
             🛡️ **DEF:** {my_def_pow:.1f}  
@@ -247,7 +249,7 @@ with tab_analysis:
                 st.caption("(Схема зафіксована)")
         
             s = opp_stats['squad_dict']
-            st.write(f"**Nominal (Cap):** {opp_stats['nominal']:.2f} / {cap_input}")
+            st.write(f"**Nominal (Cap):** {opp_stats['nominal']:.2f} / {cap_input:.2f}")
             st.write(f"**Real Power:** {opp_stats['real_total']:.1f}")
             st.markdown(f"**Різниця в силі (Diff):** :violet[{diff:.1f}]") # Перенесли сюди і виділили кольором!
             st.write("---")
@@ -360,7 +362,7 @@ with tab_lineup:
         with col_form:
             lineup_formation = st.selectbox("Схема:", ["Авто (підібрати найкращу)"] + list(lg.ALL_FORMATIONS.keys()), key="auto_formation")
         with col_cap:
-            st.metric("Ліміт сили (Cap)", f"{cap_input}")
+            st.metric("Ліміт сили (Cap)", f"{cap_input:.2f}")
 
         must_players = st.multiselect("Обов'язково у складі:", lineup_available, format_func=lineup_label, key="auto_must")
         must_names = [p['name'] for p in must_players]
@@ -517,3 +519,7 @@ with tab_growth:
             st.dataframe(pd.DataFrame(results), hide_index=True)
         else:
             st.info("Додайте хоча б одного гравця з іменем.")
+
+
+with tab_train:
+    tt.render(st.session_state.my_roster)
