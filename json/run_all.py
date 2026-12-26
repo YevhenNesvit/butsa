@@ -16,6 +16,7 @@ STEPS = [
     "transfer_players.py",  # transfer_players.csv
     "zones_parser.py",      # country_zones.csv
     "json_to_csv.py",       # all_players.csv
+    "fix_national_clubs.py",  # клуби викликаних у збірні гравців (близько 3000 запитів, кілька хвилин)
 ]
 
 
