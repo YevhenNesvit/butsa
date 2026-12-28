@@ -68,9 +68,13 @@ df = df.drop_duplicates(
 zones_df = pd.read_csv("json/responses/country_zones.csv", dtype=str)
 zone_map = dict(zip(zones_df["country_id"], zones_df["zone_name"]))
 df["zone"] = df["club_country_id"].astype(str).map(zone_map)
+nat_id = pd.to_numeric(df["country_id"], errors="coerce").astype("Int64").astype("string")
+df["nationalityzone"] = nat_id.map(zone_map)
 
 print("Зони:")
 print(df["zone"].value_counts(dropna=False))
+print("Зони за національністю:")
+print(df["nationalityzone"].value_counts(dropna=False))
 
 trans_ids = set(trans_df["id"].astype(str).str.strip())
 
@@ -144,6 +148,7 @@ COLUMN_ORDER = [
     "skl", "tckl", "mrk", "drbl", "brcv", "edrnc",
     "pass", "shotpwr", "shotacc",
     "zone",
+    "nationalityzone",
     "team_division_name",
 ]
 
