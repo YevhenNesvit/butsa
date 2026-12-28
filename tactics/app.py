@@ -6,6 +6,7 @@ from fetcher import scrape_roster
 import tactics_logic as lg  # Імпортуємо оновлений модуль логіки
 import match_engine as me
 import growth as gr
+import task_hints as th
 import training_tab as tt
 
 # ==============================================================================
@@ -259,6 +260,14 @@ with tab_analysis:
             st.write(f"**ATT ({opp_stats['att']:.1f}):** {', '.join([p['name'] for p in s['att']])}")
             if s['gk']: 
                 st.caption(f"GK ({s['gk'][0]['real_power']:.1f}): " + s['gk'][0]['name'])
+
+            if my_team_stats:
+                hint_rows = th.suggest_tasks(my_team_stats['squad_dict'], s)
+                if hint_rows:
+                    with st.expander("🎯 Підказки по завданнях гравцям", expanded=True):
+                        st.caption("Порівняння умінь вашого складу з умінням суперника, без симуляції: у грі немає даних про "
+                                   "силу ефекту завдань, тож це орієнтир. Одне завдання на гравця.")
+                        st.dataframe(pd.DataFrame(hint_rows), hide_index=True)
 
             st.divider()
             st.subheader("🤖 ШІ-Оптимізатор (Monte Carlo Brute-Force)")

@@ -357,7 +357,7 @@ class ButsaMatchEngine:
                 if random.random() < opp_foul_chance: 
                     if random.random() < self._my_fk_chance: # небезпечний штрафний (база 25%, залежить від Шт)
                         shot = my_shot * m_shot_boost * my_stam_drop * 1.1
-                        gk = (opp_gk * 0.25) * opp_stam_drop
+                        gk = (opp_gk / 3.85) * opp_stam_drop
                         if (shot + gk > 0) and random.random() < (shot / (shot + gk)):
                             my_goals += 1
                         continue # Епізод завершено
@@ -378,7 +378,7 @@ class ButsaMatchEngine:
                 
                 if (atk_pow + def_pow > 0) and random.random() < (atk_pow / (atk_pow + def_pow)):
                     shot = my_shot * m_shot_boost * my_stam_drop
-                    gk = (opp_gk * 0.25) * opp_stam_drop
+                    gk = (opp_gk / 3.85) * opp_stam_drop
                     
                     if (shot + gk > 0) and random.random() < (shot / (shot + gk)):
                         my_goals += 1
@@ -390,7 +390,7 @@ class ButsaMatchEngine:
                 if random.random() < my_foul_chance: 
                     if random.random() < self._opp_fk_chance:
                         shot = opp_shot * o_shot_boost * opp_stam_drop * 1.1
-                        gk = (my_gk * 0.25) * my_stam_drop
+                        gk = (my_gk / 3.85) * my_stam_drop
                         if (shot + gk > 0) and random.random() < (shot / (shot + gk)):
                             opp_goals += 1
                         continue 
@@ -411,7 +411,7 @@ class ButsaMatchEngine:
                 
                 if (atk_pow + def_pow > 0) and random.random() < (atk_pow / (atk_pow + def_pow)):
                     shot = opp_shot * o_shot_boost * opp_stam_drop
-                    gk = (my_gk * 0.25) * my_stam_drop
+                    gk = (my_gk / 3.85) * my_stam_drop
                     
                     if (shot + gk > 0) and random.random() < (shot / (shot + gk)):
                         opp_goals += 1

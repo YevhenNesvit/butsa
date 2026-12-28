@@ -81,9 +81,9 @@ def calculate_line_power(players_list):
 
 def get_valid_pos_list(line_name):
     if line_name == 'gk': return ['GK']
-    if line_name == 'def': return ['CD', 'LD', 'RD', 'SW', 'LWD', 'RWD']
-    if line_name == 'mid': return ['CM', 'RM', 'LM', 'DM', 'AM']
-    if line_name == 'att': return ['CF', 'LF', 'RF', 'LW', 'RW']
+    if line_name == 'def': return ['CD', 'LD', 'RD', 'SW', 'LWD', 'RWD', 'DM']
+    if line_name == 'mid': return ['CM', 'RM', 'LM', 'AM', 'LW', 'RW']
+    if line_name == 'att': return ['CF', 'LF', 'RF']
     return []
 
 def solve_cap_puzzle(roster, formation, cap):
